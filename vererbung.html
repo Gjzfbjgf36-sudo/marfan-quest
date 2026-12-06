@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Level 2: Vererbungs-Würfel</title>
+<meta name="theme-color" content="#15122b">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .gene{display:inline-block;padding:6px 8px;font-size:11px;background:var(--night);box-shadow:inset 0 0 0 3px var(--mute)}
+  .gene.m{color:var(--fibrin);box-shadow:inset 0 0 0 3px var(--fibrin)}
+  .parents{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center}
+  .parents>div{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:10px}
+  #kids{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;min-height:120px}
+  .kid{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10px}
+  .kid .sprite{width:100%;height:auto;max-width:56px}
+  .tally{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+  .tally b{font-weight:400}
+</style>
+</head>
+<body>
+<main>
+  <header class="hud"><span>LEVEL 2/3</span><span>Vererbung</span></header>
+
+  <section class="box gold stack">
+    <h1>VERERBUNGS<br>WÜRFEL</h1>
+    <p>Ein Elternteil hat Marfan. Das andere nicht. Würfle Kinder und schau, wer die Genveränderung erbt.</p>
+    <div class="parents">
+      <div><span id="pA"></span>Elternteil mit Marfan<span class="gene m">Mm</span></div>
+      <div><span id="pB"></span>Elternteil ohne Marfan<span class="gene">mm</span></div>
+    </div>
+    <p class="mute">M = veränderte FBN1-Kopie. m = gesunde Kopie. Ein M reicht, damit Marfan auftritt (autosomal-dominant).</p>
+  </section>
+
+  <section class="box stack">
+    <div id="kids" aria-live="polite"></div>
+    <div class="tally">
+      <span>Mit Marfan: <b id="tM" style="color:var(--fibrin)">0</b></span>
+      <span>Ohne: <b id="tH" style="color:var(--retina)">0</b></span>
+    </div>
+    <div class="bar"><i id="pbar" style="width:0;background:var(--fibrin)"></i></div>
+    <p id="msg" class="mute">Tippe auf den Knopf.</p>
+    <button class="btn center" id="roll">KIND WÜRFELN</button>
+    <button class="btn ghost center hidden" id="again">NOCH MAL</button>
+  </section>
+
+  <section class="box stack">
+    <p>Die Chance liegt bei jedem Kind bei <span style="color:var(--fibrin)">50 %</span>. Bei wenigen Kindern weicht das Ergebnis oft ab, wie bei einer Münze.</p>
+    <p class="mute">Etwa 25 % der Fälle haben gesunde Eltern. Dort ist die Veränderung neu entstanden (Spontanmutation).</p>
+  </section>
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+$("#pA").innerHTML = person("#ffd23f", 6);
+$("#pB").innerHTML = person("#3ad7ff", 6);
+const MAX = 8;
+let kids = 0, m = 0;
+
+function update(newKidIsM) {
+  $("#tM").textContent = m; $("#tH").textContent = kids - m;
+  $("#pbar").style.width = (kids ? m / kids * 100 : 0) + "%";
+  $("#msg").textContent = kids >= MAX
+    ? `${m} von ${kids} Kindern erben es. Erwartet waren 4. Zufall eben.`
+    : (newKidIsM ? "Dieses Kind erbt das veränderte Gen." : "Dieses Kind erbt die gesunde Kopie.");
+}
+$("#roll").onclick = () => {
+  if (kids >= MAX) return;
+  const isM = Math.random() < .5;           // 50 % bei Mm x mm
+  kids++; if (isM) m++;
+  const el = document.createElement("div"); el.className = "kid pop";
+  el.innerHTML = person(isM ? "#ffd23f" : "#3ad7ff", 7) + `<span class="gene ${isM ? "m" : ""}">${isM ? "Mm" : "mm"}</span>`;
+  $("#kids").appendChild(el);
+  isM ? sfx.hit() : sfx.tap();
+  update(isM);
+  if (kids >= MAX) { $("#roll").classList.add("hidden"); $("#again").classList.remove("hidden"); sfx.win(); }
+};
+$("#again").onclick = () => {
+  kids = 0; m = 0; $("#kids").innerHTML = "";
+  $("#roll").classList.remove("hidden"); $("#again").classList.add("hidden");
+  $("#msg").textContent = "Tippe auf den Knopf."; update();
+  $("#msg").textContent = "Tippe auf den Knopf.";
+};
+</script>
+</body>
+</html>

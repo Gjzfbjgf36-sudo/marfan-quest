@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Level 3: Boss Aorta</title>
+<meta name="theme-color" content="#15122b">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .arena{display:flex;flex-direction:column;align-items:center;gap:10px}
+  #boss{width:160px}
+  #boss .sprite{width:100%;height:auto}
+  .hp{width:100%;display:flex;align-items:center;gap:10px;font-size:10px}
+  .hp .bar{flex:1}
+  .opt{display:flex;gap:10px;align-items:flex-start}
+  .opt .k{opacity:.6}
+  #expl{padding:12px;background:var(--night);box-shadow:inset 0 0 0 3px var(--mute)}
+</style>
+</head>
+<body>
+<main>
+  <header class="hud"><span>LEVEL 3/3</span><span id="hudQ">Boss Aorta</span><span class="hearts" id="hearts" aria-label="Leben"></span></header>
+
+  <section id="intro" class="box red stack center">
+    <h1>BOSS<br>AORTA</h1>
+    <div class="arena"><div id="bossI"></div></div>
+    <p>Beantworte Fragen aus dem Vortrag. Richtig: Der Boss verliert Energie. Falsch: Du verlierst ein Herz.</p>
+    <button class="btn center" id="start">KAMPF STARTEN</button>
+  </section>
+
+  <section id="game" class="box stack hidden">
+    <div class="arena">
+      <div id="boss"></div>
+      <div class="hp"><span>BOSS</span><div class="bar"><i id="hp" style="width:100%"></i></div></div>
+    </div>
+    <h2 id="q"></h2>
+    <div class="stack" id="answers"></div>
+    <div id="expl" class="hidden"><p id="explT"></p></div>
+    <button class="btn center hidden" id="next">WEITER</button>
+  </section>
+
+  <section id="end" class="box gold stack center hidden">
+    <h1 id="endT"></h1>
+    <div id="endS"></div>
+    <div class="big" id="score"></div>
+    <p id="rank"></p>
+    <p class="mute">Danke fürs Mitmachen. Schau wieder nach vorn.</p>
+    <button class="btn ghost center" id="retry">NOCH MAL</button>
+  </section>
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+const QS = [
+  { q:"Welches Protein ist bei Marfan fehlerhaft gebaut?", a:["Fibrillin","Insulin","Keratin","Hämoglobin"], ok:0,
+    e:"Fibrillin stützt die elastischen Fasern des Bindegewebes." },
+  { q:"Welches Gen enthält den Bauplan dafür?", a:["BRCA1","FBN1","CFTR","HBB"], ok:1,
+    e:"Das FBN1-Gen liegt auf dem langen Arm von Chromosom 15." },
+  { q:"Ein Elternteil hat Marfan. Wie hoch ist die Chance für jedes Kind?", a:["10 %","25 %","50 %","100 %"], ok:2,
+    e:"Autosomal-dominant: 50 % Wahrscheinlichkeit pro Kind." },
+  { q:"Wie heißen sehr lange, dünne Finger und Zehen?", a:["Kielbrust","Arachnodaktylie","Skoliose","Katarakt"], ok:1,
+    e:"Arachnodaktylie heißt auch Spinnenfinger." },
+  { q:"Welches Merkmal ist besonders gefährlich?", a:["Plattfüße","Hohlkreuz","Einriss der Hauptschlagader","Kurzsichtigkeit"], ok:2,
+    e:"Die Aortendissektion ist ein lebensbedrohlicher Notfall." },
+  { q:"Wie viele Fälle entstehen durch Spontanmutation bei gesunden Eltern?", a:["etwa 25 %","etwa 5 %","etwa 75 %","kein einziger"], ok:0,
+    e:"Etwa 25 % neu entstanden, etwa 75 % vererbt." },
+  { q:"Warum sind regelmäßige ärztliche Kontrollen wichtig?", a:["Marfan heilt von allein","Komplikationen früh erkennen und behandeln","Wegen der Körpergröße","Nur für Sportler"], ok:1,
+    e:"Früh erkannte Aortenerweiterungen lassen sich überwachen und behandeln." }
+];
+const LETTERS = ["A","B","C","D"];
+let order, i, lives, hits, locked;
+
+const drawHearts = () => $("#hearts").innerHTML = [0,1,2].map(n => sprite(n < lives ? HEART : HEART_EMPTY, 3)).join("");
+const show = id => { ["#intro","#game","#end"].forEach(s => $(s).classList.add("hidden")); $(id).classList.remove("hidden"); window.scrollTo(0,0); };
+$("#bossI").innerHTML = sprite(BOSS, 8);
+$("#boss").innerHTML = sprite(BOSS, 10);
+
+function begin() {
+  order = shuffle(QS.map((_, n) => n)); i = 0; lives = 3; hits = 0;
+  $("#hp").style.width = "100%"; drawHearts(); show("#game"); ask();
+}
+function ask() {
+  locked = false;
+  const item = QS[order[i]];
+  $("#hudQ").textContent = `Frage ${i + 1}/${QS.length}`;
+  $("#q").textContent = item.q;
+  $("#expl").classList.add("hidden"); $("#next").classList.add("hidden");
+  const wrap = $("#answers"); wrap.innerHTML = "";
+  shuffle(item.a.map((t, n) => ({ t, ok: n === item.ok }))).forEach((o, n) => {
+    const b = document.createElement("button");
+    b.className = "btn"; b.innerHTML = `<span class="k">${LETTERS[n]}</span>  ${o.t}`;
+    b.onclick = () => pick(b, o.ok, item);
+    b.dataset.ok = o.ok ? "1" : "";
+    wrap.appendChild(b);
+  });
+}
+function pick(btn, ok, item) {
+  if (locked) return; locked = true;
+  document.querySelectorAll("#answers .btn").forEach(b => { b.disabled = true; if (b.dataset.ok) b.classList.add("good"); else if (b !== btn) b.classList.add("dim"); });
+  if (ok) { hits++; sfx.ok(); retrigger($("#boss"), "flash"); }
+  else { lives--; btn.classList.add("bad"); sfx.bad(); retrigger($("#game"), "shake"); drawHearts(); }
+  $("#hp").style.width = (100 - hits / QS.length * 100) + "%";
+  $("#explT").textContent = (ok ? "Treffer. " : "Autsch. ") + item.e;
+  $("#expl").classList.remove("hidden");
+  const last = i === QS.length - 1;
+  $("#next").textContent = (lives <= 0 || last) ? "ERGEBNIS" : "WEITER";
+  $("#next").classList.remove("hidden");
+  $("#next").focus({ preventScroll: true });
+  $("#next").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+$("#next").onclick = () => {
+  if (lives <= 0 || i === QS.length - 1) return finish();
+  i++; ask();
+};
+function finish() {
+  const win = lives > 0;
+  $("#endT").textContent = win ? "BOSS BESIEGT" : "GAME OVER";
+  $("#endS").innerHTML = sprite(win ? HEART : BOSS, 8);
+  $("#score").textContent = `${hits}/${QS.length}`;
+  const rank = hits === 7 ? "Rang: Chefarzt" : hits >= 5 ? "Rang: Oberarzt" : hits >= 3 ? "Rang: Assistenzarzt" : "Rang: Praktikant";
+  $("#rank").textContent = win ? rank : "Der Boss war stärker. Probier es noch mal.";
+  win ? sfx.win() : sfx.bad();
+  show("#end");
+}
+$("#start").onclick = () => { sfx.tap(); begin(); };
+$("#retry").onclick = () => { sfx.tap(); begin(); };
+drawHearts();
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Level 1: Marfan-Start</title>
+<meta name="theme-color" content="#15122b">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<main>
+  <header class="hud"><span>LEVEL 1/3</span><span>Marfan-Start</span></header>
+
+  <!-- Schritt 0: Start -->
+  <section id="s0" class="box gold stack">
+    <h1>MARFAN<br>QUEST</h1>
+    <p>Zwei schnelle Aufgaben. Deine Antwort sieht nur dein Handy.</p>
+    <div id="heart0" class="center"></div>
+    <button class="btn center" id="go">START</button>
+  </section>
+
+  <!-- Schritt 1: Schaetzfrage -->
+  <section id="s1" class="box stack hidden">
+    <p class="mute">Aufgabe 1 von 2</p>
+    <h2>Wie viele von 10.000 Menschen haben das Marfan-Syndrom?</h2>
+    <div class="stack" id="opts"></div>
+    <div id="reveal" class="stack hidden">
+      <p id="revText"></p>
+      <canvas id="dots" width="100" height="100" style="width:100%;max-width:300px;image-rendering:pixelated;align-self:center;background:#15122b"></canvas>
+      <p class="mute">Jeder Punkt ist ein Mensch. Gelbe Punkte haben Marfan.</p>
+      <button class="btn center" id="to2">WEITER</button>
+    </div>
+  </section>
+
+  <!-- Schritt 2: Armspannweite -->
+  <section id="s2" class="box stack hidden">
+    <p class="mute">Aufgabe 2 von 2</p>
+    <h2>Armspannweite messen</h2>
+    <p>Bei Marfan sind die Arme oft länger als die Körpergröße. Miss mit einem Partner: Arme seitlich ausstrecken, von Fingerspitze zu Fingerspitze.</p>
+    <div><label for="h">Körpergröße in cm</label><input id="h" type="number" inputmode="numeric" min="100" max="230" placeholder="170"></div>
+    <div><label for="a">Armspannweite in cm</label><input id="a" type="number" inputmode="numeric" min="100" max="260" placeholder="172"></div>
+    <button class="btn center" id="calc">AUSWERTEN</button>
+    <div id="res" class="stack hidden">
+      <div class="center big" id="ratio">1.00</div>
+      <div class="bar blue"><i id="rbar" style="width:0"></i></div>
+      <p id="resText"></p>
+      <p class="mute">Das ist nur ein Hinweis aus einem Mess-Spiel und keine Diagnose. Nur Ärzte können Marfan feststellen.</p>
+      <button class="btn center" id="done">FERTIG</button>
+    </div>
+    <button class="btn ghost center" id="skip">ÜBERSPRINGEN</button>
+  </section>
+
+  <!-- Ende -->
+  <section id="s3" class="box red stack hidden center">
+    <h1>LEVEL 1 GESCHAFFT</h1>
+    <div id="heart3"></div>
+    <p>Schau jetzt wieder nach vorn. Die Präsentation geht weiter. Level 2 kommt gleich.</p>
+  </section>
+</main>
+
+<script src="assets/common.js"></script>
+<script>
+$("#heart0").innerHTML = sprite(HEART, 8);
+$("#heart3").innerHTML = sprite(HEART, 8);
+const show = id => { document.querySelectorAll("main>section").forEach(s => s.classList.add("hidden")); $(id).classList.remove("hidden"); window.scrollTo(0,0); };
+
+$("#go").onclick = () => { sfx.tap(); show("#s1"); };
+
+/* Aufgabe 1 */
+const options = ["ca. 1 bis 2", "ca. 20", "ca. 200", "ca. 2.000"];
+const box = $("#opts");
+options.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.className = "btn"; b.textContent = t;
+  b.onclick = () => {
+    box.querySelectorAll(".btn").forEach((x, j) => { x.disabled = true; if (j !== 0 && j !== i) x.classList.add("dim"); });
+    const ok = i === 0;
+    b.classList.add(ok ? "good" : "bad");
+    box.children[0].classList.add("good");
+    ok ? sfx.ok() : sfx.bad();
+    $("#revText").textContent = ok
+      ? "Richtig. Marfan ist selten: 1 bis 2 von 10.000 Menschen."
+      : "Knapp daneben. Es sind nur 1 bis 2 von 10.000 Menschen.";
+    drawDots();
+    $("#reveal").classList.remove("hidden");
+  };
+  box.appendChild(b);
+});
+function drawDots() {
+  const c = $("#dots"), x = c.getContext("2d");
+  x.fillStyle = "#15122b"; x.fillRect(0, 0, 100, 100);
+  for (let i = 0; i < 10000; i++) { x.fillStyle = "#4b4580"; x.fillRect(i % 100, Math.floor(i / 100), 1, 1); }
+  x.fillStyle = "#ffd23f";
+  [[37, 41], [71, 73]].forEach(([px, py]) => x.fillRect(px - 1, py - 1, 3, 3));
+}
+$("#to2").onclick = () => { sfx.tap(); show("#s2"); };
+
+/* Aufgabe 2 */
+$("#calc").onclick = () => {
+  const h = +$("#h").value, a = +$("#a").value;
+  if (!(h >= 100 && h <= 230 && a >= 100 && a <= 260)) { sfx.bad(); retrigger($("#calc"), "shake"); return; }
+  const r = a / h;
+  $("#ratio").textContent = r.toFixed(2);
+  $("#rbar").style.width = Math.min(100, Math.max(0, (r - .9) / .3 * 100)) + "%";
+  const hint = r >= 1.05;
+  $("#resText").textContent = hint
+    ? "Deine Arme sind deutlich länger als du groß bist (ab 1,05). Das ist ein Marfan-Merkmal. Viele Menschen haben das auch ohne Marfan."
+    : "Normal. Bei den meisten Menschen ist die Armspannweite fast gleich der Körpergröße (um 1,00).";
+  sfx.hit(); $("#res").classList.remove("hidden"); $("#calc").classList.add("hidden"); $("#skip").classList.add("hidden");
+};
+const finish = () => { sfx.win(); show("#s3"); };
+$("#done").onclick = finish; $("#skip").onclick = finish;
+</script>
+</body>
+</html>
