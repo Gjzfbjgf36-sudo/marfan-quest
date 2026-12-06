@@ -24,7 +24,7 @@
   <section id="intro" class="box red stack center">
     <h1>BOSS<br>AORTA</h1>
     <div class="arena"><div id="bossI"></div></div>
-    <p>Beantworte Fragen aus dem Vortrag. Richtig: Der Boss verliert Energie. Falsch: Du verlierst ein Herz.</p>
+    <p>10 Fragen aus dem Vortrag, 20 Sekunden pro Frage. Richtig: Der Boss verliert Energie. Falsch oder zu langsam: Du verlierst ein Herz. Drei Herzen, dann ist Schluss.</p>
     <button class="btn center" id="start">KAMPF STARTEN</button>
   </section>
 
@@ -33,6 +33,7 @@
       <div id="boss"></div>
       <div class="hp"><span>BOSS</span><div class="bar"><i id="hp" style="width:100%"></i></div></div>
     </div>
+    <div class="bar blue" aria-hidden="true"><i id="tm" style="width:100%;transition:none"></i></div>
     <h2 id="q"></h2>
     <div class="stack" id="answers"></div>
     <div id="expl" class="hidden"><p id="explT"></p></div>
@@ -52,23 +53,40 @@
 <script src="assets/common.js"></script>
 <script>
 const QS = [
-  { q:"Welches Protein ist bei Marfan fehlerhaft gebaut?", a:["Fibrillin","Insulin","Keratin","Hämoglobin"], ok:0,
-    e:"Fibrillin stützt die elastischen Fasern des Bindegewebes." },
-  { q:"Welches Gen enthält den Bauplan dafür?", a:["BRCA1","FBN1","CFTR","HBB"], ok:1,
-    e:"Das FBN1-Gen liegt auf dem langen Arm von Chromosom 15." },
-  { q:"Ein Elternteil hat Marfan. Wie hoch ist die Chance für jedes Kind?", a:["10 %","25 %","50 %","100 %"], ok:2,
-    e:"Autosomal-dominant: 50 % Wahrscheinlichkeit pro Kind." },
-  { q:"Wie heißen sehr lange, dünne Finger und Zehen?", a:["Kielbrust","Arachnodaktylie","Skoliose","Katarakt"], ok:1,
-    e:"Arachnodaktylie heißt auch Spinnenfinger." },
-  { q:"Welches Merkmal ist besonders gefährlich?", a:["Plattfüße","Hohlkreuz","Einriss der Hauptschlagader","Kurzsichtigkeit"], ok:2,
-    e:"Die Aortendissektion ist ein lebensbedrohlicher Notfall." },
-  { q:"Wie viele Fälle entstehen durch Spontanmutation bei gesunden Eltern?", a:["etwa 25 %","etwa 5 %","etwa 75 %","kein einziger"], ok:0,
-    e:"Etwa 25 % neu entstanden, etwa 75 % vererbt." },
-  { q:"Warum sind regelmäßige ärztliche Kontrollen wichtig?", a:["Marfan heilt von allein","Komplikationen früh erkennen und behandeln","Wegen der Körpergröße","Nur für Sportler"], ok:1,
-    e:"Früh erkannte Aortenerweiterungen lassen sich überwachen und behandeln." }
+  { q:"Das Marfan-Syndrom ist eine Erkrankung welches Gewebes?", a:["Bindegewebe","Nervengewebe","Muskelgewebe","Knochenmark"], ok:0,
+    e:"Das Bindegewebe verliert seine Stützfunktion." },
+  { q:"Welches Stützprotein ist bei Marfan fehlerhaft angelegt?", a:["Elastin","Fibrillin","Kollagen","Keratin"], ok:1,
+    e:"Fibrillin: Bauplan im FBN1-Gen, wichtig für die elastischen Fasern." },
+  { q:"Auf welchem Chromosom liegt das FBN1-Gen (langer Arm)?", a:["Chromosom 5","Chromosom 15","Chromosom 21","X-Chromosom"], ok:1,
+    e:"Langer Arm des 15. Chromosoms." },
+  { q:"Wie wird Marfan vererbt?", a:["autosomal-rezessiv","X-chromosomal","autosomal-dominant","gar nicht"], ok:2,
+    e:"Autosomal-dominant: Ein betroffenes Elternteil reicht." },
+  { q:"Ein Elternteil ist betroffen. Wie hoch ist das Risiko pro Kind?", a:["25 %","50 %","75 %","100 %"], ok:1,
+    e:"50 % Wahrscheinlichkeit für jedes Kind." },
+  { q:"Wie viel Prozent der Fälle entstehen durch Spontanmutation?", a:["etwa 5 %","etwa 25 %","etwa 50 %","etwa 75 %"], ok:1,
+    e:"Etwa 25 % Spontanmutation (gesunde Eltern), etwa 75 % Vererbung." },
+  { q:"Wie viele Menschen sind weltweit betroffen?", a:["1 bis 2 von 100","1 bis 2 von 1.000","1 bis 2 von 10.000","1 bis 2 von 1 Million"], ok:2,
+    e:"Etwa 1 bis 2 von 10.000 Menschen." },
+  { q:"Was ist eine Aortendilatation?", a:["Die Hauptschlagader ist erweitert","Die Herzklappe schließt nicht richtig","Der Herzschlag ist zu langsam","Die Lunge ist kollabiert"], ok:0,
+    e:"Erweiterte Hauptschlagader: eines der wichtigsten Merkmale." },
+  { q:"Was passiert bei einer Aortendissektion?", a:["Die Linse verrutscht","Die innere Wand der Hauptschlagader reißt ein","Die Netzhaut löst sich","Ein Gelenk springt heraus"], ok:1,
+    e:"Einriss der inneren Gefäßwand: lebensbedrohlicher Notfall." },
+  { q:"Was geschieht beim Mitralklappenprolaps?", a:["Die Klappe wölbt sich in den linken Vorhof","Die Klappe ist verwachsen","Die Hauptschlagader reißt","Das Herz setzt aus"], ok:0,
+    e:"Eine Herzklappe wölbt sich beim Herzschlag in den linken Vorhof." },
+  { q:"Was bedeutet Linsenluxation?", a:["Die Linse trübt sich ein","Der Sehnerv ist geschädigt","Die Augenlinse ist verschoben","Die Netzhaut löst sich"], ok:2,
+    e:"Verschobene Augenlinse. Eintrübung wäre der Graue Star." },
+  { q:"Was ist ein Grüner Star (Glaukom)?", a:["Trübe Linse","Geschädigter Sehnerv, oft durch hohen Augeninnendruck","Starke Kurzsichtigkeit","Abgelöste Netzhaut"], ok:1,
+    e:"Der Sehnerv wird geschädigt, häufig durch erhöhten Augeninnendruck." },
+  { q:"Was beschreibt eine Skoliose?", a:["Zu stark nach vorn gekrümmte Lendenwirbelsäule","Seitlich verkrümmte Wirbelsäule","Abgeflachtes Fußgewölbe","Zu lange, dünne Finger"], ok:1,
+    e:"Skoliose: seitlich verkrümmt. Das Hohlkreuz ist die Hyperlordose." },
+  { q:"Wie heißen die auffällig langen, dünnen Finger und Zehen?", a:["Arachnodaktylie","Hyperlordose","Kielbrust","Katarakt"], ok:0,
+    e:"Arachnodaktylie, auch Spinnenfinger genannt." },
+  { q:"Warum sind regelmäßige Kontrollen beim Arzt so wichtig?", a:["Marfan kann man heilen","Komplikationen früh erkennen und behandeln","Nur wegen der Körpergröße","Damit die Gene sich ändern"], ok:1,
+    e:"So lassen sich Komplikationen früh erkennen und behandeln." }
 ];
+const N = 10, TIME = 20;   // Fragen pro Kampf, Sekunden pro Frage
 const LETTERS = ["A","B","C","D"];
-let order, i, lives, hits, locked;
+let order, i, lives, hits, locked, tick, left;
 
 const drawHearts = () => $("#hearts").innerHTML = [0,1,2].map(n => sprite(n < lives ? HEART : HEART_EMPTY, 3)).join("");
 const show = id => { ["#intro","#game","#end"].forEach(s => $(s).classList.add("hidden")); $(id).classList.remove("hidden"); window.scrollTo(0,0); };
@@ -76,13 +94,13 @@ $("#bossI").innerHTML = sprite(BOSS, 8);
 $("#boss").innerHTML = sprite(BOSS, 10);
 
 function begin() {
-  order = shuffle(QS.map((_, n) => n)); i = 0; lives = 3; hits = 0;
+  order = shuffle(QS.map((_, n) => n)).slice(0, N); i = 0; lives = 3; hits = 0;
   $("#hp").style.width = "100%"; drawHearts(); show("#game"); ask();
 }
 function ask() {
-  locked = false;
+  locked = false; startTimer();
   const item = QS[order[i]];
-  $("#hudQ").textContent = `Frage ${i + 1}/${QS.length}`;
+  $("#hudQ").textContent = `Frage ${i + 1}/${N}`;
   $("#q").textContent = item.q;
   $("#expl").classList.add("hidden"); $("#next").classList.add("hidden");
   const wrap = $("#answers"); wrap.innerHTML = "";
@@ -94,30 +112,37 @@ function ask() {
     wrap.appendChild(b);
   });
 }
-function pick(btn, ok, item) {
-  if (locked) return; locked = true;
+function startTimer() {
+  clearInterval(tick); left = TIME; $("#tm").style.width = "100%";
+  tick = setInterval(() => {
+    left -= .1; $("#tm").style.width = Math.max(0, left / TIME * 100) + "%";
+    if (left <= 0) { clearInterval(tick); const item = QS[order[i]]; pick(null, false, item, true); }
+  }, 100);
+}
+function pick(btn, ok, item, timeout) {
+  if (locked) return; locked = true; clearInterval(tick);
   document.querySelectorAll("#answers .btn").forEach(b => { b.disabled = true; if (b.dataset.ok) b.classList.add("good"); else if (b !== btn) b.classList.add("dim"); });
   if (ok) { hits++; sfx.ok(); retrigger($("#boss"), "flash"); }
-  else { lives--; btn.classList.add("bad"); sfx.bad(); retrigger($("#game"), "shake"); drawHearts(); }
-  $("#hp").style.width = (100 - hits / QS.length * 100) + "%";
-  $("#explT").textContent = (ok ? "Treffer. " : "Autsch. ") + item.e;
+  else { lives--; if (btn) btn.classList.add("bad"); sfx.bad(); retrigger($("#game"), "shake"); drawHearts(); }
+  $("#hp").style.width = (100 - hits / N * 100) + "%";
+  $("#explT").textContent = (ok ? "Treffer. " : timeout ? "Zeit um. " : "Autsch. ") + item.e;
   $("#expl").classList.remove("hidden");
-  const last = i === QS.length - 1;
+  const last = i === N - 1;
   $("#next").textContent = (lives <= 0 || last) ? "ERGEBNIS" : "WEITER";
   $("#next").classList.remove("hidden");
   $("#next").focus({ preventScroll: true });
   $("#next").scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 $("#next").onclick = () => {
-  if (lives <= 0 || i === QS.length - 1) return finish();
+  if (lives <= 0 || i === N - 1) return finish();
   i++; ask();
 };
 function finish() {
   const win = lives > 0;
   $("#endT").textContent = win ? "BOSS BESIEGT" : "GAME OVER";
   $("#endS").innerHTML = sprite(win ? HEART : BOSS, 8);
-  $("#score").textContent = `${hits}/${QS.length}`;
-  const rank = hits === 7 ? "Rang: Chefarzt" : hits >= 5 ? "Rang: Oberarzt" : hits >= 3 ? "Rang: Assistenzarzt" : "Rang: Praktikant";
+  $("#score").textContent = `${hits}/${N}`;
+  const rank = hits === N ? "Rang: Chefarzt" : hits >= 8 ? "Rang: Oberarzt" : hits >= 5 ? "Rang: Assistenzarzt" : "Rang: Praktikant";
   $("#rank").textContent = win ? rank : "Der Boss war stärker. Probier es noch mal.";
   win ? sfx.win() : sfx.bad();
   show("#end");

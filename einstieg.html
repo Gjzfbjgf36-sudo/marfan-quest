@@ -102,10 +102,11 @@ $("#calc").onclick = () => {
   const r = a / h;
   $("#ratio").textContent = r.toFixed(2);
   $("#rbar").style.width = Math.min(100, Math.max(0, (r - .9) / .3 * 100)) + "%";
-  const hint = r >= 1.05;
-  $("#resText").textContent = hint
-    ? "Deine Arme sind deutlich länger als du groß bist (ab 1,05). Das ist ein Marfan-Merkmal. Viele Menschen haben das auch ohne Marfan."
-    : "Normal. Bei den meisten Menschen ist die Armspannweite fast gleich der Körpergröße (um 1,00).";
+  $("#resText").textContent = r >= 1.05
+    ? "Deine Arme sind deutlich länger als du groß bist. Genau dieses Verhältnis nennt der Vortrag als Marfan-Merkmal. Viele Menschen haben das auch ohne Marfan."
+    : r > 1
+    ? "Deine Arme sind etwas länger als du groß bist. Das ist bei vielen Menschen so und noch kein Hinweis."
+    : "Deine Arme sind nicht länger als du groß bist. Bei Marfan sind sie es oft.";
   sfx.hit(); $("#res").classList.remove("hidden"); $("#calc").classList.add("hidden"); $("#skip").classList.add("hidden");
 };
 const finish = () => { sfx.win(); show("#s3"); };
